@@ -66,3 +66,35 @@ export async function getGraphData(): Promise<GraphData> {
     await session.close();
   }
 }
+
+export async function searchGraph(query: string): Promise<GraphNode[]> {
+  const session = driver.session();
+
+  try {
+    const result = await session.run(
+      `
+        MATCH (n)
+        WHERE
+          toLower(coalesce(n.id, "")) CONTAINS toLower($query)
+          OR toLower(coalesce(n.name, "")) CONTAINS toLower($query)
+          OR toLower(coalesce(n.role, "")) CONTAINS toLower($query)
+          OR toLower(coalesce(n.description, "")) CONTAINS toLower($query)
+          OR toLower(coalesce(n.category, "")) CONTAINS toLower($query)
+        RETURN n
+      `,
+      { query: query.trim() },
+    );
+
+    return result.records.map((record) => {
+      const node = record.get("n");
+
+      return {
+        id: node.properties.id,
+        labels: node.labels as GraphNodeLabel[],
+        properties: node.properties,
+      };
+    });
+  } finally {
+    await session.close();
+  }
+}
