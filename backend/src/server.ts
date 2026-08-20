@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { checkDatabaseConnection } from "./services/databaseService";
+import graphRoutes from "./routes/graphRoutes";
 
 const app = express();
 const PORT = 5000;
@@ -19,6 +20,8 @@ app.get("/api/health", async (_req, res) => {
     database: databaseConnected ? "connected" : "disconnected",
   });
 });
+
+app.use("/api/graph", graphRoutes);
 
 app.listen(PORT, () => {
   console.log(`DevGraph API running on http://localhost:${PORT}`);
