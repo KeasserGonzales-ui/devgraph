@@ -175,3 +175,59 @@ export async function getGraphNodeDetail(
     await session.close();
   }
 }
+
+export async function getGraphByLabel(
+  label: GraphNodeLabel,
+): Promise<GraphData> {
+  const session = driver.session();
+
+  try {
+    const result = await session.run(
+      `
+        MATCH (n:${label})
+        OPTIONAL MATCH (n)-[r]->(m)
+        RETURN n, r, m
+      `,
+    );
+
+    const nodes = new Map<string, GraphNode>();
+    const relationships = new Map<string, GraphRelationship>();
+
+    for (const record of result.records) {
+      const source = record.get("n");
+      const relationship = record.get("r");
+      const target = record.get("m");
+
+      if (source) {
+        nodes.set(source.elementId, {
+          id: source.properties.id,
+          labels: source.labels as GraphNodeLabel[],
+          properties: source.properties,
+        });
+      }
+
+      if (target) {
+        nodes.set(target.elementId, {
+          id: target.properties.id,
+          labels: target.labels as GraphNodeLabel[],
+          properties: target.properties,
+        });
+      }
+
+      if (relationship && source && target) {
+        relationships.set(relationship.elementId, {
+          type: relationship.type,
+          from: source.properties.id,
+          to: target.properties.id,
+        });
+      }
+    }
+
+    return {
+      nodes: Array.from(nodes.values()),
+      relationships: Array.from(relationships.values()),
+    };
+  } finally {
+    await session.close();
+  }
+}

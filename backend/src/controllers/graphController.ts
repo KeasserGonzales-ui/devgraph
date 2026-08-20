@@ -1,9 +1,11 @@
 import type { Request, Response } from "express";
 import {
+  getGraphByLabel,
   getGraphData,
   getGraphNodeDetail,
   searchGraph,
 } from "../services/graphQueryService";
+import type { GraphNodeLabel } from "../types/graph";
 
 export async function getGraph(
   _req: Request,
@@ -101,6 +103,56 @@ export async function getGraphNode(
     res.status(500).json({
       success: false,
       message: "Failed to retrieve graph node",
+    });
+  }
+}
+
+export async function getGraphByNodeLabel(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  try {
+    const label =
+      typeof req.query.label === "string"
+        ? req.query.label.trim()
+        : "";
+
+    const allowedLabels: GraphNodeLabel[] = [
+      "Person",
+      "Project",
+      "Technology",
+    ];
+
+    if (!label) {
+      res.status(400).json({
+        success: false,
+        message: "Graph label is required",
+      });
+
+      return;
+    }
+
+    if (!allowedLabels.includes(label as GraphNodeLabel)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid graph label",
+      });
+
+      return;
+    }
+
+    const graph = await getGraphByLabel(label as GraphNodeLabel);
+
+    res.json({
+      success: true,
+      data: graph,
+    });
+  } catch (error) {
+    console.error("Graph label filter failed:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to filter graph",
     });
   }
 }
