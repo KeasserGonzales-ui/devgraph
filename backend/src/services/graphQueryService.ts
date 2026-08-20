@@ -15,6 +15,12 @@ export interface GraphData {
   relationships: GraphRelationship[];
 }
 
+export interface GraphNodeDetail {
+  node: GraphNode;
+  connectedNodes: GraphNode[];
+  relationships: GraphRelationship[];
+}
+
 export async function getGraphData(): Promise<GraphData> {
   const session = driver.session();
 
@@ -94,6 +100,77 @@ export async function searchGraph(query: string): Promise<GraphNode[]> {
         properties: node.properties,
       };
     });
+  } finally {
+    await session.close();
+  }
+}
+
+export async function getGraphNodeDetail(
+  id: string,
+): Promise<GraphNodeDetail | null> {
+  const session = driver.session();
+
+  try {
+    const result = await session.run(
+      `
+        MATCH (n {id: $id})
+        OPTIONAL MATCH (n)-[r]-(m)
+        RETURN n, r, m
+      `,
+      { id: id.trim() },
+    );
+
+    if (result.records.length === 0) {
+      return null;
+    }
+
+    const firstNode = result.records[0].get("n");
+
+    const node: GraphNode = {
+      id: firstNode.properties.id,
+      labels: firstNode.labels as GraphNodeLabel[],
+      properties: firstNode.properties,
+    };
+
+    const connectedNodes = new Map<string, GraphNode>();
+    const relationships = new Map<string, GraphRelationship>();
+
+    for (const record of result.records) {
+      const relationship = record.get("r");
+      const connectedNode = record.get("m");
+
+      if (!relationship || !connectedNode) {
+        continue;
+      }
+
+      connectedNodes.set(connectedNode.elementId, {
+        id: connectedNode.properties.id,
+        labels: connectedNode.labels as GraphNodeLabel[],
+        properties: connectedNode.properties,
+      });
+
+      const relationshipFrom =
+        relationship.startNodeElementId === firstNode.elementId
+          ? firstNode.properties.id
+          : connectedNode.properties.id;
+
+      const relationshipTo =
+        relationship.startNodeElementId === firstNode.elementId
+          ? connectedNode.properties.id
+          : firstNode.properties.id;
+
+      relationships.set(relationship.elementId, {
+        type: relationship.type,
+        from: relationshipFrom,
+        to: relationshipTo,
+      });
+    }
+
+    return {
+      node,
+      connectedNodes: Array.from(connectedNodes.values()),
+      relationships: Array.from(relationships.values()),
+    };
   } finally {
     await session.close();
   }
