@@ -274,6 +274,38 @@
   color: var(--text);
   font-size: 11px;
 }
+.graph-connected-node {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.graph-connected-node:hover strong {
+  color: var(--accent);
+}
+
+.graph-connected-node:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.graph-connected-node strong {
+  color: var(--text-h);
+  font-size: 13px;
+}
+
+.graph-connected-node span {
+  color: var(--text);
+  font-size: 11px;
+}
 
 @media (max-width: 768px) {
   .graph-page {

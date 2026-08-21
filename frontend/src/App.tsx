@@ -414,8 +414,14 @@ function App() {
                   <ul className="graph-connected-list">
                     {selectedNode.connectedNodes.map((node) => (
                       <li key={node.id}>
-                        <strong>{getNodeName(node)}</strong>
-                        <span>{getNodeLabel(node)}</span>
+                        <button
+                          type="button"
+                          className="graph-connected-node"
+                          onClick={() => handleNodeClick(node.id)}
+                        >
+                          <strong>{getNodeName(node)}</strong>
+                          <span>{getNodeLabel(node)}</span>
+                        </button>
                       </li>
                     ))}
                   </ul>
