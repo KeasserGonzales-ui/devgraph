@@ -2,9 +2,21 @@
 
 DevGraph is a graph-based developer knowledge application built for the Wexa AI CognoDB assessment.
 
-It uses CognoDB through the Neo4j driver and provides a REST API for graph exploration, search, node details, and label filtering.
+## Use Case
 
-The frontend provides an interactive graph interface with search, label filters, node details, and connected-node navigation.
+DevGraph models the relationships between developers, projects, and technologies.
+
+A user can explore who worked on a project, which technologies a project uses, search the graph, filter nodes by type, inspect node details, and navigate through connected nodes.
+
+The current example graph represents:
+
+```text
+Keasser Dune
+    ↓ WORKED_ON
+DevGraph
+    ↓ USES
+TypeScript
+
 ## Tech Stack
 
 ### Backend
@@ -34,7 +46,8 @@ devgraph/
 │   │   ├── controllers/
 │   │   ├── routes/
 │   │   ├── services/
-│   │   └── types/
+│   │   ├── types/
+│   │   └── seed.ts
 │   ├── .env.example
 │   ├── package.json
 │   └── tsconfig.json
@@ -54,51 +67,174 @@ devgraph/
 
 ## Graph Data Model
 
+### Nodes
+
 The graph uses three node labels:
 
 - `Person`
 - `Project`
 - `Technology`
 
-The supported relationship types are:
+### Relationships
+
+The current relationship types are:
 
 - `WORKED_ON`
 - `USES`
 - `KNOWS`
 - `WORKS_WITH`
 
-Current graph:
+### Data Model Diagram
 
 ```text
 (Person)
 Keasser Dune
-     |
-     | WORKED_ON
-     v
+    |
+    | WORKED_ON
+    v
 (Project)
 DevGraph
-     |
-     | USES
-     v
+    |
+    | USES
+    v
 (Technology)
 TypeScript
 
-## Seeded Graph Data
+## Seed Data & Cypher Queries
 
-### Person
+### Seed Script
+
+The repository includes a runnable seed script that creates the example graph data in CognoDB.
+
+From the backend directory:
+
+```bash
+npm run seed
+
+## CognoDB Setup
+
+1. Create a CognoDB Cloud account at:
+
+   https://console.cognodb.com/signup
+
+2. Create a free `c0` instance and choose a region.
+
+3. Copy the generated connection details. The backend uses the official Neo4j driver with:
+   - CognoDB Bolt URI
+   - username: `cognodb`
+   - generated password
+
+4. Store the connection details in `backend/.env`.
+
+### Backend Environment
+
+Create:
 
 ```text
-id: person-001
-name: Keasser Dune
-role: Full Stack Developer
+backend/.env
 
-## Backend API
+## Setup & Run
 
-Backend runs locally on:
+### Backend
 
-`http://localhost:5000`
+```bash
+cd backend
+npm install
+npm run seed
+npm run dev
+
+## API Endpoints
 
 ### Health Check
 
 ```http
 GET /api/health
+
+## Application Features
+
+The web application provides an interactive graph exploration experience.
+
+### Graph Visualization
+
+Displays:
+
+- People
+- Projects
+- Technologies
+- Relationships between nodes
+
+### Search
+
+Users can search graph nodes by values such as names, roles, descriptions, categories, and IDs.
+
+### Label Filters
+
+Users can filter the graph by:
+
+- Person
+- Project
+- Technology
+
+### Node Details
+
+Selecting a node opens a detail panel showing:
+
+- Node label
+- Node properties
+- Connected nodes
+- Relationships
+
+### Connected Node Navigation
+
+Connected nodes in the detail panel are clickable, allowing users to navigate through the graph.
+
+Example:
+
+```text
+TypeScript
+    ↓
+DevGraph
+    ↓
+Keasser Dune
+
+## Validation & Error Handling
+
+The backend validates graph label filters and returns appropriate HTTP errors.
+
+Examples:
+
+```text
+Invalid graph label
+→ 400 Bad Request
+
+Unknown graph node
+→ 404 Not Found
+
+## Screenshots
+
+### Graph Overview
+
+![DevGraph graph overview](docs/screenshots/graph-overview.png)
+
+### Search and Node Details
+
+![DevGraph node detail panel](docs/screenshots/graph-node-detail-panel.png)
+
+### Label Filtering
+
+![DevGraph label filtering](docs/screenshots/graph-label-filter.png)
+
+## Submission Notes
+
+The application is designed to demonstrate graph-based exploration of developers, projects, technologies, and their relationships using CognoDB.
+
+The repository includes:
+
+- Full application source code
+- Runnable seed script
+- Parameterized Cypher queries
+- Graph data model documentation
+- Setup and run instructions
+- UI screenshots
+
+The CognoDB instance should remain running for evaluation while the application is being reviewed.
