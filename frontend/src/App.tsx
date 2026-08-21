@@ -1,6 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "./api/client";
-import type { GraphData, GraphNode } from "./types/graph";
+import type {
+  GraphData,
+  GraphNode,
+  GraphNodeDetail,
+} from "./types/graph";
 import "./App.css";
 
 const nodePositions: Record<string, { x: number; y: number }> = {
@@ -31,6 +35,11 @@ function App() {
   const [searchResults, setSearchResults] = useState<GraphNode[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [selectedNode, setSelectedNode] = useState<GraphNodeDetail | null>(
+    null,
+  );
+  const [loadingNodeDetail, setLoadingNodeDetail] = useState(false);
+  const [nodeDetailError, setNodeDetailError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadGraph() {
@@ -76,6 +85,31 @@ function App() {
     } finally {
       setSearching(false);
     }
+  }
+
+  async function handleNodeClick(nodeId: string) {
+    setLoadingNodeDetail(true);
+    setNodeDetailError(null);
+
+    try {
+      const response = await apiFetch<{
+        success: true;
+        data: GraphNodeDetail;
+      }>(`/api/graph/node/${encodeURIComponent(nodeId)}`);
+
+      setSelectedNode(response.data);
+    } catch (requestError) {
+      console.error("Failed to load node detail:", requestError);
+      setSelectedNode(null);
+      setNodeDetailError("Failed to load node details.");
+    } finally {
+      setLoadingNodeDetail(false);
+    }
+  }
+
+  function closeNodeDetail() {
+    setSelectedNode(null);
+    setNodeDetailError(null);
   }
 
   return (
@@ -138,8 +172,14 @@ function App() {
                 <ul>
                   {searchResults.map((node) => (
                     <li key={node.id}>
-                      <strong>{getNodeName(node)}</strong>
-                      <span>{getNodeLabel(node)}</span>
+                      <button
+                        type="button"
+                        className="graph-search-result"
+                        onClick={() => handleNodeClick(node.id)}
+                      >
+                        <strong>{getNodeName(node)}</strong>
+                        <span>{getNodeLabel(node)}</span>
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -221,6 +261,16 @@ function App() {
                     key={node.id}
                     className="graph-node"
                     transform={`translate(${position.x}, ${position.y})`}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`View details for ${getNodeName(node)}`}
+                    onClick={() => handleNodeClick(node.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        handleNodeClick(node.id);
+                      }
+                    }}
                   >
                     <circle r="58" />
                     <text
@@ -249,6 +299,102 @@ function App() {
               <h2>Loading graph</h2>
               <p>Retrieving graph data from the DevGraph API.</p>
             </div>
+          )}
+
+          {loadingNodeDetail && (
+            <aside className="graph-detail-panel" aria-live="polite">
+              <p>Loading node details...</p>
+            </aside>
+          )}
+
+          {!loadingNodeDetail && nodeDetailError && (
+            <aside className="graph-detail-panel" aria-live="assertive">
+              <button
+                type="button"
+                className="graph-detail-close"
+                onClick={closeNodeDetail}
+                aria-label="Close node details"
+              >
+                ×
+              </button>
+              <h2>Unable to load node</h2>
+              <p>{nodeDetailError}</p>
+            </aside>
+          )}
+
+          {!loadingNodeDetail && selectedNode && (
+            <aside className="graph-detail-panel" aria-label="Node details">
+              <button
+                type="button"
+                className="graph-detail-close"
+                onClick={closeNodeDetail}
+                aria-label="Close node details"
+              >
+                ×
+              </button>
+
+              <p className="graph-detail-label">
+                {getNodeLabel(selectedNode.node)}
+              </p>
+              <h2>{getNodeName(selectedNode.node)}</h2>
+              <p className="graph-detail-id">{selectedNode.node.id}</p>
+
+              <section className="graph-detail-section">
+                <h3>Properties</h3>
+                <dl>
+                  {Object.entries(selectedNode.node.properties).map(
+                    ([key, value]) => (
+                      <div key={key}>
+                        <dt>{key}</dt>
+                        <dd>{String(value)}</dd>
+                      </div>
+                    ),
+                  )}
+                </dl>
+              </section>
+
+              <section className="graph-detail-section">
+                <h3>
+                  Connected nodes ({selectedNode.connectedNodes.length})
+                </h3>
+
+                {selectedNode.connectedNodes.length > 0 ? (
+                  <ul className="graph-connected-list">
+                    {selectedNode.connectedNodes.map((node) => (
+                      <li key={node.id}>
+                        <strong>{getNodeName(node)}</strong>
+                        <span>{getNodeLabel(node)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>No connected nodes.</p>
+                )}
+              </section>
+
+              <section className="graph-detail-section">
+                <h3>
+                  Relationships ({selectedNode.relationships.length})
+                </h3>
+
+                {selectedNode.relationships.length > 0 ? (
+                  <ul className="graph-connected-list">
+                    {selectedNode.relationships.map((relationship) => (
+                      <li
+                        key={`${relationship.from}-${relationship.to}-${relationship.type}`}
+                      >
+                        <strong>{relationship.type}</strong>
+                        <span>
+                          {relationship.from} → {relationship.to}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>No relationships.</p>
+                )}
+              </section>
+            </aside>
           )}
         </div>
       </section>
