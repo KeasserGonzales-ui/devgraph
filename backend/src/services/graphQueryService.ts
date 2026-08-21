@@ -231,3 +231,82 @@ export async function getGraphByLabel(
     await session.close();
   }
 }
+export interface TwoHopPath {
+  personId: string;
+  personName: string;
+  projectId: string;
+  projectName: string;
+  technologyId: string;
+  technologyName: string;
+}
+
+export async function getTwoHopTechnologyPaths(
+  personId: string,
+): Promise<TwoHopPath[]> {
+  const session = driver.session();
+
+  try {
+    const result = await session.run(
+      `
+        MATCH (person:Person {id: $personId})
+              -[:WORKED_ON]->(project:Project)
+              -[:USES]->(technology:Technology)
+        RETURN
+          person.id AS personId,
+          person.name AS personName,
+          project.id AS projectId,
+          project.name AS projectName,
+          technology.id AS technologyId,
+          technology.name AS technologyName
+      `,
+      { personId: personId.trim() },
+    );
+
+    return result.records.map((record) => ({
+      personId: record.get("personId"),
+      personName: record.get("personName"),
+      projectId: record.get("projectId"),
+      projectName: record.get("projectName"),
+      technologyId: record.get("technologyId"),
+      technologyName: record.get("technologyName"),
+    }));
+  } finally {
+    await session.close();
+  }
+}
+
+export async function getTechnologiesUsedByPerson(
+  personId: string,
+): Promise<TwoHopPath[]> {
+  const session = driver.session();
+
+  try {
+    const result = await session.run(
+      `
+        MATCH (person:Person {id: $personId})
+              -[:WORKED_ON]->(project:Project)
+              -[:USES]->(technology:Technology)
+        RETURN
+          person.id AS personId,
+          person.name AS personName,
+          project.id AS projectId,
+          project.name AS projectName,
+          technology.id AS technologyId,
+          technology.name AS technologyName
+        ORDER BY technology.name
+      `,
+      { personId: personId.trim() },
+    );
+
+    return result.records.map((record) => ({
+      personId: record.get("personId"),
+      personName: record.get("personName"),
+      projectId: record.get("projectId"),
+      projectName: record.get("projectName"),
+      technologyId: record.get("technologyId"),
+      technologyName: record.get("technologyName"),
+    }));
+  } finally {
+    await session.close();
+  }
+}
