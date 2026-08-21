@@ -4,6 +4,7 @@ import type {
   GraphData,
   GraphNode,
   GraphNodeDetail,
+  GraphNodeLabel,
 } from "./types/graph";
 import "./App.css";
 
@@ -40,6 +41,11 @@ function App() {
   );
   const [loadingNodeDetail, setLoadingNodeDetail] = useState(false);
   const [nodeDetailError, setNodeDetailError] = useState<string | null>(null);
+  const [selectedLabel, setSelectedLabel] = useState<GraphNodeLabel | "All">(
+    "All",
+  );
+  const [filtering, setFiltering] = useState(false);
+  const [filterError, setFilterError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadGraph() {
@@ -57,6 +63,32 @@ function App() {
 
     loadGraph();
   }, []);
+  async function handleLabelFilter(label: GraphNodeLabel | "All") {
+    setSelectedLabel(label);
+    setFilterError(null);
+
+    setFiltering(true);
+
+    try {
+      const endpoint =
+        label === "All"
+          ? "/api/graph"
+          : `/api/graph/filter?label=${encodeURIComponent(label)}`;
+
+      const response = await apiFetch<{ success: true; data: GraphData }>(
+        endpoint,
+      );
+
+      setGraph(response.data);
+      setSelectedNode(null);
+      setNodeDetailError(null);
+    } catch (requestError) {
+      console.error("Graph label filter failed:", requestError);
+      setFilterError("Failed to filter the graph.");
+    } finally {
+      setFiltering(false);
+    }
+  }
 
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -152,9 +184,30 @@ function App() {
                 </button>
               </div>
             </form>
+            <div className="graph-filter">
+              <span className="graph-filter-label">Filter by label</span>
+
+              <div className="graph-filter-controls">
+                {(["All", "Person", "Project", "Technology"] as const).map((label) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className={selectedLabel === label ? "active" : ""}
+                    onClick={() => handleLabelFilter(label)}
+                    disabled={filtering}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
-          {searchError ? (
+          {filterError ? (
+            <p className="graph-search-message graph-search-error">
+              {filterError}
+            </p>
+          ) : searchError ? (
             <p className="graph-search-message graph-search-error">
               {searchError}
             </p>
@@ -163,9 +216,8 @@ function App() {
               <p className="graph-search-message">
                 {searchResults.length === 0
                   ? `No nodes found for "${searchQuery.trim()}".`
-                  : `${searchResults.length} result${
-                      searchResults.length === 1 ? "" : "s"
-                    } found.`}
+                  : `${searchResults.length} result${searchResults.length === 1 ? "" : "s"
+                  } found.`}
               </p>
 
               {searchResults.length > 0 && (
