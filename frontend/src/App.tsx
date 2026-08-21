@@ -249,7 +249,7 @@ function App() {
               <h2>Unable to load graph</h2>
               <p>{error}</p>
             </div>
-          ) : graph ? (
+          ) : graph && graph.nodes.length > 0 ? (
             <svg
               className="graph-svg"
               viewBox="0 0 900 560"
@@ -348,8 +348,8 @@ function App() {
               <span className="graph-empty-icon" aria-hidden="true">
                 ◇
               </span>
-              <h2>Loading graph</h2>
-              <p>Retrieving graph data from the DevGraph API.</p>
+              <h2>No graph data</h2>
+              <p>No nodes are available to display.</p>
             </div>
           )}
 
