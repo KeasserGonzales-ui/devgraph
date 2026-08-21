@@ -238,3 +238,17 @@ The repository includes:
 - UI screenshots
 
 The CognoDB instance should remain running for evaluation while the application is being reviewed.
+
+## Live Demo
+
+### Hosted Frontend
+
+https://devgraph-1-wrpk.onrender.com
+
+### Backend Health Check
+
+https://devgraph-4eon.onrender.com/api/health
+
+### GitHub Repository
+
+https://github.com/KeasserGonzales-ui/devgraph
