@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "./api/client";
 import type { GraphData, GraphNode } from "./types/graph";
 import "./App.css";
@@ -8,6 +8,11 @@ const nodePositions: Record<string, { x: number; y: number }> = {
   "project-001": { x: 450, y: 180 },
   "technology-001": { x: 720, y: 280 },
 };
+
+interface SearchResponse {
+  success: true;
+  data: GraphNode[];
+}
 
 function getNodeName(node: GraphNode): string {
   const name = node.properties.name;
@@ -22,6 +27,10 @@ function getNodeLabel(node: GraphNode): string {
 function App() {
   const [graph, setGraph] = useState<GraphData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<GraphNode[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadGraph() {
@@ -40,6 +49,35 @@ function App() {
     loadGraph();
   }, []);
 
+  async function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const query = searchQuery.trim();
+
+    if (!query) {
+      setSearchResults([]);
+      setSearchError(null);
+      return;
+    }
+
+    setSearching(true);
+    setSearchError(null);
+
+    try {
+      const response = await apiFetch<SearchResponse>(
+        `/api/graph/search?q=${encodeURIComponent(query)}`,
+      );
+
+      setSearchResults(response.data);
+    } catch (requestError) {
+      console.error("Graph search failed:", requestError);
+      setSearchResults([]);
+      setSearchError("Failed to search the graph.");
+    } finally {
+      setSearching(false);
+    }
+  }
+
   return (
     <main className="graph-page">
       <header className="graph-header">
@@ -54,14 +92,60 @@ function App() {
 
       <section className="graph-workspace" aria-label="Graph workspace">
         <div className="graph-toolbar">
-          <div>
-            <h2>Graph</h2>
-            <p>
-              {graph
-                ? `${graph.nodes.length} nodes · ${graph.relationships.length} relationships`
-                : "Loading graph data..."}
-            </p>
+          <div className="graph-toolbar-heading">
+            <div>
+              <h2>Graph</h2>
+              <p>
+                {graph
+                  ? `${graph.nodes.length} nodes · ${graph.relationships.length} relationships`
+                  : "Loading graph data..."}
+              </p>
+            </div>
+
+            <form className="graph-search" onSubmit={handleSearch}>
+              <label htmlFor="graph-search-input">Search graph</label>
+              <div className="graph-search-controls">
+                <input
+                  id="graph-search-input"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Search nodes..."
+                  autoComplete="off"
+                />
+                <button type="submit" disabled={searching}>
+                  {searching ? "Searching..." : "Search"}
+                </button>
+              </div>
+            </form>
           </div>
+
+          {searchError ? (
+            <p className="graph-search-message graph-search-error">
+              {searchError}
+            </p>
+          ) : searchQuery.trim() && !searching ? (
+            <div className="graph-search-results">
+              <p className="graph-search-message">
+                {searchResults.length === 0
+                  ? `No nodes found for "${searchQuery.trim()}".`
+                  : `${searchResults.length} result${
+                      searchResults.length === 1 ? "" : "s"
+                    } found.`}
+              </p>
+
+              {searchResults.length > 0 && (
+                <ul>
+                  {searchResults.map((node) => (
+                    <li key={node.id}>
+                      <strong>{getNodeName(node)}</strong>
+                      <span>{getNodeLabel(node)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : null}
         </div>
 
         <div className="graph-canvas">
@@ -139,7 +223,11 @@ function App() {
                     transform={`translate(${position.x}, ${position.y})`}
                   >
                     <circle r="58" />
-                    <text className="graph-node-label" textAnchor="middle" y="-6">
+                    <text
+                      className="graph-node-label"
+                      textAnchor="middle"
+                      y="-6"
+                    >
                       {getNodeLabel(node)}
                     </text>
                     <text
